@@ -47,13 +47,7 @@ def p_val_normaltest(x_fake, timestep):
 
 
 # ---------------------------------------------------------------------------
-# Distributional metrics (referee 1, "new metrics")
-#
-# Cov and ACF are both second-moment statistics, so a generator can match them
-# while getting the shape of the marginals badly wrong. The three metrics below
-# look at the parts of the law those columns are blind to: tail weight, the
-# volatility clustering of real returns, and -- where the true law is known --
-# the actual distance to it.
+# Distributional metrics: tail weight, volatility clustering and marginal fit
 # ---------------------------------------------------------------------------
 
 #: processes whose paths are levels, so the stylised facts live in the increments

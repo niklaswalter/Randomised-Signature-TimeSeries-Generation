@@ -178,7 +178,7 @@ class ConditionalEvaluator:
         ahead is N
         """
         drift, std = self.config.bm.drift, self.config.bm.std
-        h = 1.0 / self.config.timeseries.n_lags
+        h = self.config.bm.T / self.config.timeseries.n_lags
         with torch.no_grad():
             gen_mean, gen_std = self.conditional_moments(x_past, samples_per_past)
             last = x_past[:, -1, 0].to(self.device).unsqueeze(1)
