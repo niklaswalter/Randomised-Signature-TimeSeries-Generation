@@ -12,6 +12,7 @@ RSig_Generator_*.pdf
 # Experiment run artifacts: regenerate them, do not version them
 *.log
 *.log.*
+results/
 results/colab_bundle.zip*
 results/colab_results/*.zip
 results/colab_results/*.out
