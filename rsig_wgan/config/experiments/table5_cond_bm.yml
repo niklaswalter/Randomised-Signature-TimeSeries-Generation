@@ -1,0 +1,51 @@
+# Table 5 -- conditional Brownian motion.
+#
+# Paths of length 15 are split into a past of p = 5 and a future of q = 10
+# steps. Each cell is a single seed: one cell costs between one and two and a
+# half GPU-hours.
+#
+# NOTE: the conditional discriminator reads rsigcw1.terminal_diff only. It has
+# no zero-padding branch, so these runs use the unpadded terminal difference
+# Delta RS_T, not the padded features used by Tables 1-4.
+
+experiment:
+  table: 5
+  description: "Conditional Brownian motion with and without drift, p = 5, q = 10"
+
+data:
+  id: "BM"
+
+timeseries:
+  n_lags: 15          # conditional training requires n_lags == p + q
+  p: 5
+  q: 10
+
+bm:
+  samples: 10000
+  drift: 0.0          # swept: 0.0, 1.0
+  std: 1.0
+  T: 1                # h = T / n_lags = 1/15 for the conditional paths
+
+rsigcw1:
+  reservoir_dim_metric: 80
+  terminal_diff: True
+
+cond_neural_sde:
+  reservoir_dim_gen: 80       # must equal rsigcw1.reservoir_dim_metric
+  terminal_diff: True
+
+hyperparameters:
+  batch_size: 1000            # the conditional batch size of Table 8
+  mc_num: 100                 # Monte Carlo futures per conditioning past, Table 10
+  gradient_steps: 5000
+
+generator:
+  id: "ConditionalNeuralSDE"
+
+discriminator:
+  id: "RSigCW1"               # swept: RSigCW1, SigCW1
+
+sweep:
+  seeds: [0]
+  bm.drift: [0.0, 1.0]
+  discriminator.id: ["RSigCW1", "SigCW1"]

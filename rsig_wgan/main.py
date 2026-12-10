@@ -2,6 +2,8 @@
 Main file for model training
 """
 
+import argparse
+
 import numpy as np
 import torch
 
@@ -148,10 +150,10 @@ def get_evaluator(config, training, x_train, x_test, scaler, device):
     )
 
 
-def main():
+def main(experiment: str | None = None):
     torch.autograd.set_detect_anomaly(True)
 
-    config = load_config()
+    config = load_config(experiment)
     set_seed(config.seed)
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
@@ -175,4 +177,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--config",
+        default=None,
+        help="experiment config to merge on top of config.yml: a path, or the "
+             "name of a file in config/experiments (e.g. table1_bm)",
+    )
+    main(parser.parse_args().config)

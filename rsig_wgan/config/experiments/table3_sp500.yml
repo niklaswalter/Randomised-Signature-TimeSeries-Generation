@@ -1,0 +1,39 @@
+# Table 3 -- unconditional S&P 500 (SPY daily log-returns).
+#
+# The RS-W1 rows sweep the randomised signature dimension N over {50, 80, 100};
+# under others.same_matrices the generator reservoir has the same dimension, so
+# both keys move together. The Sig-W1 rows are run at N = 80 only, where N plays
+# no role in the discriminator.
+#
+# 4729 rolling windows of length 10, split chronologically with an embargo of 9
+# windows per boundary into 3310 train / 472 validation / 929 test.
+
+experiment:
+  table: 3
+  description: "SPY daily log-returns 03/01/2005 - 30/10/2023, T = 10"
+
+data:
+  id: "SP500"
+
+timeseries:
+  n_lags: 10
+
+rsigw1:
+  reservoir_dim_metric: 80   # swept: 50, 80, 100
+  terminal_diff: True
+  zero_pad: True
+
+neural_sde:
+  reservoir_dim_gen: 80      # must equal rsigw1.reservoir_dim_metric
+
+generator:
+  id: "NeuralSDE"
+
+discriminator:
+  id: "RSigW1"
+
+sweep:
+  seeds: [0, 1, 2, 3, 4]
+  N: [50, 80, 100]           # sets rsigw1.reservoir_dim_metric and neural_sde.reservoir_dim_gen
+  generator.id: ["NeuralSDE", "LSTM"]
+  discriminator.id: ["RSigW1", "SigW1"]   # SigW1 at N = 80 only

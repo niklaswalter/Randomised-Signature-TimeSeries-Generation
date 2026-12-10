@@ -1,0 +1,39 @@
+# Table 1 -- unconditional Brownian motion.
+#
+# Four generator-discriminator pairs at two drifts, five seeds each (16 cells).
+# The RS-W1 cells use the padded features of eq. (3.25); see table11_zeropad.yml
+# for the unpadded counterpart. zero_pad is read only by the RS-W1 discriminator,
+# so it leaves the Sig-W1 cells untouched.
+
+experiment:
+  table: 1
+  description: "Brownian motion with and without drift, T = 10"
+
+data:
+  id: "BM"
+
+timeseries:
+  n_lags: 10          # the unconditional tables use T = 10
+
+bm:
+  samples: 10000      # 7000 train / 1000 validation / 2000 test
+  drift: 0.0          # swept: 0.0, 1.0
+  std: 1.0
+  T: 1                # h = T / n_lags = 0.1
+
+rsigw1:
+  reservoir_dim_metric: 80
+  terminal_diff: True
+  zero_pad: True      # Delta RS_{T+1} via an artificial x_{T+1} = 0
+
+generator:
+  id: "NeuralSDE"     # swept: NeuralSDE, LSTM
+
+discriminator:
+  id: "RSigW1"        # swept: RSigW1, SigW1
+
+sweep:
+  seeds: [0, 1, 2, 3, 4]
+  bm.drift: [0.0, 1.0]
+  generator.id: ["NeuralSDE", "LSTM"]
+  discriminator.id: ["RSigW1", "SigW1"]

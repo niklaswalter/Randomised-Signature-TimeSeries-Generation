@@ -1,0 +1,43 @@
+# Table 6 -- conditional S&P 500 (SPY daily log-returns).
+#
+# The same SPY series as Table 3. A rolling window of length 15 yields 4724
+# paths, which the chronological split with an embargo of 14 windows per
+# boundary divides into 3306 train / 472 validation / 918 test.
+#
+# NOTE: unpadded terminal difference, as for Table 5.
+
+experiment:
+  table: 6
+  description: "Conditional SPY daily log-returns, p = 5, q = 10"
+
+data:
+  id: "SP500"
+
+timeseries:
+  n_lags: 15
+  p: 5
+  q: 10
+
+rsigcw1:
+  reservoir_dim_metric: 80    # swept: 50, 80, 100
+  terminal_diff: True
+
+cond_neural_sde:
+  reservoir_dim_gen: 80       # must equal rsigcw1.reservoir_dim_metric
+  terminal_diff: True
+
+hyperparameters:
+  batch_size: 1000
+  mc_num: 100
+  gradient_steps: 5000
+
+generator:
+  id: "ConditionalNeuralSDE"
+
+discriminator:
+  id: "RSigCW1"
+
+sweep:
+  seeds: [0]
+  N: [50, 80, 100]            # sets rsigcw1.reservoir_dim_metric and cond_neural_sde.reservoir_dim_gen
+  discriminator.id: ["RSigCW1", "SigCW1"]   # SigCW1 at N = 80 only

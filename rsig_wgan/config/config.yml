@@ -17,7 +17,8 @@ bm:
   samples: 10000
   drift: 0.0
   std: 1.0
-  T: 1         # h = T / n_lags = 0.1: Euler discretisation on [0, 1]
+  T: 1         # Euler discretisation on [0, 1] with h = T / n_lags, so h = 0.1 for the
+               # unconditional experiments (n_lags 10) and 1/15 for the conditional ones
 
 gbm:
   samples: 50000

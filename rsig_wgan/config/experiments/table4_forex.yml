@@ -1,0 +1,35 @@
+# Table 4 -- unconditional FOREX EUR/USD.
+#
+# Same sweep as Table 3 on one-minute bars between 31/10/2023 and 07/02/2024:
+# 99989 rolling windows of length 10, split chronologically with an embargo of
+# 9 windows per boundary into 69992 train / 9998 validation / 19981 test.
+
+experiment:
+  table: 4
+  description: "FOREX EUR/USD one-minute log-returns, T = 10"
+
+data:
+  id: "FOREX"
+
+timeseries:
+  n_lags: 10
+
+rsigw1:
+  reservoir_dim_metric: 80   # swept: 50, 80, 100
+  terminal_diff: True
+  zero_pad: True
+
+neural_sde:
+  reservoir_dim_gen: 80      # must equal rsigw1.reservoir_dim_metric
+
+generator:
+  id: "NeuralSDE"
+
+discriminator:
+  id: "RSigW1"
+
+sweep:
+  seeds: [0, 1, 2, 3, 4]
+  N: [50, 80, 100]
+  generator.id: ["NeuralSDE", "LSTM"]
+  discriminator.id: ["RSigW1", "SigW1"]   # SigW1 at N = 80 only
