@@ -29,6 +29,15 @@ or, equivalently, `RSIG_CONFIG=table1_bm python -m rsig_wgan.main`, which is
 how the per-cell runners pick an experiment up without a code change. The
 argument may also be a path to a file outside this directory.
 
+`scripts/run.py` runs every cell of a config, expanding the `sweep` block below
+and skipping cells already in its output file, and `scripts/stats.py` turns that
+output into the table and the paired comparison:
+
+```
+python scripts/run.py table1_bm
+python scripts/stats.py results/table1_bm.jsonl
+```
+
 Several configs may be given at once, comma-separated, and are merged left to
 right. This is how Table 11 is run: it carries only the `zero_pad` flip, so it
 is layered onto whichever of Tables 1-4 it is repeating.
