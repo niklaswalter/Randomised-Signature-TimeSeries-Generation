@@ -14,7 +14,7 @@ from tqdm import tqdm
 
 from rsig_wgan.config import ACTIVATION_REGISTRY
 from rsig_wgan.discriminator_models.utils import fixed_rng, l2_dist
-from rsig_wgan.utils import compute_rsig, compute_rsig_td
+from rsig_wgan.utils import compute_rsig, compute_rsig_pad, compute_rsig_td
 
 
 class RSigW1Metric:
@@ -35,7 +35,12 @@ class RSigW1Metric:
         self.x_real = x_real
         self.res_dim = config.rsigw1.reservoir_dim_metric
         self.activation = ACTIVATION_REGISTRY[config.neural_sde.activation]
-        self.rsig = compute_rsig_td if config.rsigw1.terminal_diff else compute_rsig
+        if config.rsigw1.get("zero_pad", False):
+            self.rsig = compute_rsig_pad
+        elif config.rsigw1.terminal_diff:
+            self.rsig = compute_rsig_td
+        else:
+            self.rsig = compute_rsig
         self.A1 = A1
         self.A2 = A2
         self.xi1 = xi1

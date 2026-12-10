@@ -4,3 +4,16 @@ __pycache__/
 *.py[cod]
 */__pycache__
 *.egg-info/
+
+# Confidential review material and manuscript drafts — never commit these
+*reviewer_attachment*.pdf
+RSig_Generator_*.pdf
+
+# Experiment run artifacts: regenerate them, do not version them
+*.log
+*.log.*
+results/colab_bundle.zip*
+results/colab_results/*.zip
+results/colab_results/*.out
+results/colab_results/.step.py
+results/figures/*.png

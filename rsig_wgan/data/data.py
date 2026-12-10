@@ -108,7 +108,15 @@ class SP500(Data):
         self.scaler = Standardiser()
 
     def generate(self) -> torch.tensor:
-        data = yf.download("SPY", start=self.start, end=self.end)
+        cache = Path(__file__).parent / f"spy_{self.start}_{self.end}.csv"
+        if cache.exists():
+            data = pd.read_csv(cache, index_col=0, skiprows=[1, 2])
+            data = data.apply(pd.to_numeric, errors="coerce")
+        else:
+            data = yf.download("SPY", start=self.start, end=self.end)
+            if data is None or len(data) == 0:
+                raise RuntimeError(f"yfinance returned no SPY data for {self.start}..{self.end}")
+            data.to_csv(cache)
         log_returns = (np.log(data["Close"]) - np.log(data["Close"].shift(1)))[1:].to_numpy().reshape(-1, 1)
         log_returns = torch.from_numpy(log_returns).float().unsqueeze(0)
         paths = rolling_window(log_returns, self.n_lags)

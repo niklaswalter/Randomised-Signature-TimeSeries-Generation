@@ -138,21 +138,31 @@ class RSigCWGANTraining:
             rsig_fake_mc = rsig_fake.reshape(len(self.checkpoint_idx), self.mc_num, self.dim_res).mean(1)
             return torch.norm(rsig_pred - rsig_fake_mc, p=2, dim=1).mean().item()
 
+    def _loss_and_backward(self, rsig_pred, x_past) -> float:
+        n = x_past.shape[0]
+        step = self.past_chunk if self.past_chunk else n
+        total = 0.0
+        for i in range(0, n, step):
+            past = x_past[i:i + step]
+            k = past.shape[0]
+            fake = self.generator(self.mc_num, self.q, past).to(self.device)
+            rsig_fake = self.rsig(fake, self.A1, self.A2, self.xi1, self.xi2,
+                                  self.dim_res, self.activation, self.device)
+            rsig_fake_mc = rsig_fake.reshape(k, self.mc_num, self.dim_res).mean(1)
+            chunk_loss = torch.norm(rsig_pred[i:i + step] - rsig_fake_mc, p=2, dim=1).sum() / n
+            chunk_loss.backward()
+            total += float(chunk_loss)
+        return total
+
     def fit(self):
         self.generator.to(self.device)
 
         for j in tqdm(range(self.num_grad_steps)):
             self.generator_optim.zero_grad()
             rsig_pred, x_past = self.sample_batch()
-            x = generate_in_chunks(self.generator, self.mc_num, self.q, x_past, self.past_chunk).to(self.device)
-            rsig_fake = self.rsig(x, self.A1, self.A2, self.xi1, self.xi2,
-                                                  self.dim_res, self.activation, self.device)
-            rsig_fake_mc = rsig_fake.reshape(self.batch_size, self.mc_num, self.dim_res).mean(1)
-
-            loss = torch.norm(rsig_pred - rsig_fake_mc, p=2, dim=1).mean()
-            loss.backward()
+            loss = self._loss_and_backward(rsig_pred, x_past)
             if (j + 1) % 100 == 0:
-                print("rsig-c-w1 loss: {:1.2e}, best score: {:1.2e}".format(loss.item(), self.best_loss))
+                print("rsig-c-w1 loss: {:1.2e}, best score: {:1.2e}".format(loss, self.best_loss))
             # score and snapshot before the update, so the weights stored are the ones scored
             if j % self.checkpoint_every == 0:
                 score = self._selection_loss()
@@ -161,6 +171,6 @@ class RSigCWGANTraining:
                     self.best_generator = deepcopy(self.generator.state_dict())
             self.generator_optim.step()
             self.scheduler.step()
-            self.train_losses_history["RSigCW1Loss"].append(loss.item())
+            self.train_losses_history["RSigCW1Loss"].append(loss)
 
         self.generator.load_state_dict(self.best_generator)

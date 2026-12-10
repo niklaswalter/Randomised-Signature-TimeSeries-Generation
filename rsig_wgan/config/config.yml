@@ -8,9 +8,9 @@ mlflow:
   experiment_name: "RSIG-Generator-Test"
 
 timeseries: 
-  n_lags: 10
+  n_lags: 15
   data_dim: 1
-  p: 6
+  p: 5
   q: 10
 
 bm:
@@ -43,6 +43,7 @@ hyperparameters:
 rsigw1: 
   reservoir_dim_metric: 80
   terminal_diff: True
+  zero_pad: False            # referee 2 3b: Delta RS_{T+1} with x_{T+1}=0
 
 rsigcw1: 
   reservoir_dim_metric: 80

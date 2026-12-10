@@ -7,14 +7,16 @@ import tempfile
 
 import mlflow
 import mlflow.pytorch
+import numpy as np
 import torch
+from sklearn.metrics import r2_score
 
 from rsig_wgan.config import ACTIVATION_REGISTRY
 from rsig_wgan.discriminator_models.sigcw1 import compute_sig, fit_lr_sig, predict_lr_sig
 from rsig_wgan.utils import (compute_rsig, compute_rsig_td, fit_lr_rsig, generate_in_chunks, predict_lr_rsig,
                              sample_indices)
 
-from .metrics import acf_diff, cov_diff
+from .metrics import acf_abs_diff, acf_diff, cov_diff, excess_kurtosis, returns
 from .utils import plot_conditional_paths, log_config, resolve_tracking_uri
 
 
@@ -78,11 +80,25 @@ class ConditionalEvaluator:
             self.train_error = self.conditional_error(self.x_train_past)
             self.test_error = self.conditional_error(self.x_test_past)
 
+            # How much of the future features the regression (38) actually explains
+            # out of sample. Computed on the FULL test set, not the n_eval subset:
+            # it costs one forward pass and 100 pasts is far too few for an R^2 over
+            # dim_res outputs.
+            self.regression_r2_test = self.regression_r2(x_test)
+
             self.acf_train_error = acf_diff(self.x_train_future, self.x_fake_train, lag=self.q // 2)
             self.acf_test_error = acf_diff(self.x_test_future, self.x_fake_test, lag=self.q // 2)
 
             self.cov_train_error = cov_diff(self.x_train_future, self.x_fake_train)
             self.cov_test_error = cov_diff(self.x_test_future, self.x_fake_test)
+
+            # shape of the conditional law, which Cov and ACF do not see
+            r_test = returns(self.x_test_future, self.data_type)
+            r_fake = returns(self.x_fake_test, self.data_type)
+            self.kurtosis_test = excess_kurtosis(r_test)
+            self.kurtosis_fake = excess_kurtosis(r_fake)
+            self.kurtosis_error = abs(self.kurtosis_fake - self.kurtosis_test)
+            self.acf_abs_test_error = acf_abs_diff(r_test, r_fake, lag=r_test.shape[1] // 2)
 
     def evaluation_subset(self, x):
         if self.n_eval is not None and self.n_eval < x.shape[0]:
@@ -109,6 +125,32 @@ class ConditionalEvaluator:
             return rsig(x, self.A1, self.A2, self.xi1, self.xi2, self.dim_res,
                         self.activation, self.device).reshape([x.shape[0], self.dim_res])
         return compute_sig(x, self.trunc, self.device, self.augmented)
+
+    def regression_r2(self, x, chunk=4096):
+        """Out-of-sample R^2 of the conditional-expectation regression.
+
+        The regression of eq. (38) is fitted on the training pasts alone and predicts the
+        features of the future from the features of the past. This scores it on held-out
+        pasts, against the features actually realised.
+
+        `multioutput="variance_weighted"` pools the residual and total sums of squares
+        across the output components rather than averaging per-component R^2. That is the
+        right pooling here for two reasons: it is what eq. (38) itself minimises, and a
+        per-component average would be dominated by near-constant components whose
+        individual R^2 is unstable.
+
+        Read it as a property of the DATA, not of the generator -- nothing here depends on
+        the trained model. A value near zero on log-returns is the correct answer rather
+        than a failure: it says the conditional expected signature is close to the
+        unconditional one, which is what near-unpredictable returns imply.
+        """
+        past, future = x[:, :self.p], x[:, self.p:]
+        preds, truths = [], []
+        for i in range(0, x.shape[0], chunk):
+            preds.append(self.predict(past[i:i + chunk].to(self.device)).cpu().numpy())
+            truths.append(self.features(future[i:i + chunk].to(self.device)).cpu().numpy())
+        return float(r2_score(np.concatenate(truths), np.concatenate(preds),
+                              multioutput="variance_weighted"))
 
     def generate_conditional(self, x_past, samples_per_past=None):
         """
@@ -178,10 +220,15 @@ class ConditionalEvaluator:
 
             mlflow.log_metric(f"{self.discriminator_id}-error-train", float(self.train_error))
             mlflow.log_metric(f"{self.discriminator_id}-error-test", float(self.test_error))
+            mlflow.log_metric("regression-r2-test", float(self.regression_r2_test))
             mlflow.log_metric("corr-error-train", float(self.cov_train_error))
             mlflow.log_metric("corr-error-test", float(self.cov_test_error))
             mlflow.log_metric("acf-error-train", float(self.acf_train_error))
             mlflow.log_metric("acf-error-test", float(self.acf_test_error))
+            mlflow.log_metric("kurtosis-test", self.kurtosis_test)
+            mlflow.log_metric("kurtosis-fake", self.kurtosis_fake)
+            mlflow.log_metric("kurtosis-error", self.kurtosis_error)
+            mlflow.log_metric("acf-abs-error-test", float(self.acf_abs_test_error))
 
             self.log_losses()
 

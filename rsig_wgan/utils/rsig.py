@@ -48,6 +48,23 @@ def compute_rsig_td(
     return rsig - rsig_penulti
 
 
+def compute_rsig_pad(
+    path: torch.tensor,
+    A1: torch.tensor,
+    A2: torch.tensor,
+    xi1: torch.tensor,
+    xi2: torch.tensor,
+    res_dim: int,
+    activation: Callable,
+    device: str
+) -> torch.tensor:
+    """
+    Terminal difference of the series extended by an artificial x_{T+1} = 0 (zero padding).
+    """
+    rsig = compute_rsig(path, A1, A2, xi1, xi2, res_dim, activation, device)
+    return activation(A1 @ rsig + xi1)
+
+
 def reservoir_features(
     x: torch.tensor,
     A1: torch.tensor,

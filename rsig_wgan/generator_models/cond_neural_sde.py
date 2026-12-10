@@ -53,8 +53,7 @@ class ConditionalNeuralSDEGenerator(GeneratorBase):
 
 
         if config.others.same_matrices:
-          # Dimension of generator and metric needs to be the same
-          assert self.reservoir_dim == config.rsigw1.reservoir_dim_metric
+          assert self.reservoir_dim == config.rsigcw1.reservoir_dim_metric
 
           B1, B2 = A1, A2
           lambda1, lambda2 = xi1, xi2
