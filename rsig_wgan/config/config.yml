@@ -44,11 +44,12 @@ hyperparameters:
 rsigw1: 
   reservoir_dim_metric: 80
   terminal_diff: True
-  zero_pad: False            # referee 2 3b: Delta RS_{T+1} with x_{T+1}=0
+  zero_pad: True             # padded features of eq. (3.25); see config/experiments
 
 rsigcw1: 
   reservoir_dim_metric: 80
   terminal_diff: True
+  zero_pad: True             # same feature map as the unconditional metric
 
 sigw1:
   truncation_depth: 4
@@ -82,6 +83,7 @@ cond_neural_sde:
   initial_noise_dim: 40
   activation: "ShiftedSigmoid"
   terminal_diff: True
+  zero_pad: True             # encoding of the conditioning past
 
 data: 
   id: "BM"

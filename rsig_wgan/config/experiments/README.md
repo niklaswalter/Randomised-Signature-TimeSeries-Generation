@@ -53,9 +53,15 @@ they do not.
 
 ## Padding
 
-`rsigw1.zero_pad` selects the padded features of eq. (3.25) in place of the
-terminal difference `Delta RS_T`. It is read in exactly one place, the RS-W1
-discriminator, so it affects neither the Sig-W1 cells nor the conditional
-experiments. Tables 1-4 set it; Table 11 is the same runs without it. The
-conditional discriminator has no padding branch at all, which is why
-`table5`-`table7` carry no `zero_pad` key.
+`zero_pad` selects the padded features of eq. (3.25) in place of the terminal
+difference `Delta RS_T`. Only with the padding does Corollary 3.13 cover an
+arbitrary continuous function of the datastream: `Delta RS_T` is structurally
+affine in the final observation, for every choice of the random weights.
+
+Three blocks carry the flag, and all three are on: `rsigw1` for the
+unconditional metric, `rsigcw1` for the conditional metric and its regression,
+and `cond_neural_sde` for the generator's encoding of the conditioning past.
+Table 11 is Tables 1-4 run with `rsigw1.zero_pad` off.
+
+The flag is read only by the randomised signature. The Sig-W1 and C-Sig-W1
+cells are built on the path signature and are unaffected by it.

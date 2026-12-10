@@ -13,7 +13,7 @@ from sklearn.metrics import r2_score
 
 from rsig_wgan.config import ACTIVATION_REGISTRY
 from rsig_wgan.discriminator_models.sigcw1 import compute_sig, fit_lr_sig, predict_lr_sig
-from rsig_wgan.utils import (compute_rsig, compute_rsig_td, fit_lr_rsig, generate_in_chunks, predict_lr_rsig,
+from rsig_wgan.utils import (fit_lr_rsig, generate_in_chunks, predict_lr_rsig, select_rsig,
                              sample_indices)
 
 from .metrics import acf_abs_diff, acf_diff, cov_diff, excess_kurtosis, returns
@@ -48,6 +48,7 @@ class ConditionalEvaluator:
         self.learning_rate = config.hyperparameters.learning_rate
         self.activation = ACTIVATION_REGISTRY[self.activation_id]
         self.terminal_diff = config.rsigcw1.terminal_diff
+        self.zero_pad = config.rsigcw1.get("zero_pad", False)
         self.data_type = config.data.id
         self.batch_size = config.hyperparameters.batch_size
         self.device = device
@@ -108,7 +109,8 @@ class ConditionalEvaluator:
     def fit_estimator(self):
         if self.discriminator_id == "RSigCW1":
             return fit_lr_rsig(self.x_fit_future, self.x_fit_past, self.A1, self.A2, self.xi1, self.xi2,
-                               self.dim_res, self.activation, self.device, self.terminal_diff)
+                               self.dim_res, self.activation, self.device, self.terminal_diff,
+                               self.zero_pad)
         elif self.discriminator_id == "SigCW1":
             return fit_lr_sig(self.x_fit_future, self.x_fit_past, self.trunc, self.device, self.augmented)
         raise ValueError(f"Unknown conditional discriminator id: {self.discriminator_id}")
@@ -116,12 +118,13 @@ class ConditionalEvaluator:
     def predict(self, x_past):
         if self.discriminator_id == "RSigCW1":
             return predict_lr_rsig(self.estimator, x_past, self.A1, self.A2, self.xi1, self.xi2,
-                                   self.dim_res, self.activation, self.device, self.terminal_diff)
+                                   self.dim_res, self.activation, self.device, self.terminal_diff,
+                                   self.zero_pad)
         return predict_lr_sig(self.estimator, x_past, self.trunc, self.device, self.augmented)
 
     def features(self, x):
         if self.discriminator_id == "RSigCW1":
-            rsig = compute_rsig_td if self.terminal_diff else compute_rsig
+            rsig = select_rsig(self.zero_pad, self.terminal_diff)
             return rsig(x, self.A1, self.A2, self.xi1, self.xi2, self.dim_res,
                         self.activation, self.device).reshape([x.shape[0], self.dim_res])
         return compute_sig(x, self.trunc, self.device, self.augmented)

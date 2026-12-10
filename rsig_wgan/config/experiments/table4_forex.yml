@@ -1,8 +1,4 @@
 # Table 4 -- unconditional FOREX EUR/USD.
-#
-# Same sweep as Table 3 on one-minute bars between 31/10/2023 and 07/02/2024:
-# 99989 rolling windows of length 10, split chronologically with an embargo of
-# 9 windows per boundary into 69992 train / 9998 validation / 19981 test.
 
 experiment:
   table: 4

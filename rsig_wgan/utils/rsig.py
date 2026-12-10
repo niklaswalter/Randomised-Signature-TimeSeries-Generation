@@ -65,6 +65,15 @@ def compute_rsig_pad(
     return activation(A1 @ rsig + xi1)
 
 
+def select_rsig(zero_pad: bool = False, terminal_diff: bool = False) -> Callable:
+    """
+    The feature map of the randomised signature used as a discriminator input.
+    """
+    if zero_pad:
+        return compute_rsig_pad
+    return compute_rsig_td if terminal_diff else compute_rsig
+
+
 def reservoir_features(
     x: torch.tensor,
     A1: torch.tensor,
@@ -74,12 +83,13 @@ def reservoir_features(
     dim: int,
     activation: Callable,
     device: str,
-    terminal_diff: bool = False
+    terminal_diff: bool = False,
+    zero_pad: bool = False
 ):
     """
     Reservoir features of a path.
     """
-    rsig = compute_rsig_td if terminal_diff else compute_rsig
+    rsig = select_rsig(zero_pad, terminal_diff)
     return to_numpy(rsig(x, A1, A2, xi1, xi2, dim, activation, device).reshape([x.shape[0], dim]))
 
 
@@ -93,13 +103,14 @@ def fit_lr_rsig(
     dim: int,
     activation: Callable,
     device: str,
-    terminal_diff: bool = False
+    terminal_diff: bool = False,
+    zero_pad: bool = False
 ) -> LinearRegression:
     """
     Fit the conditional expectation of the future randomised signature given the past one
     """
-    X = reservoir_features(x_past, A1, A2, xi1, xi2, dim, activation, device, terminal_diff)
-    y = reservoir_features(x_future, A1, A2, xi1, xi2, dim, activation, device, terminal_diff)
+    X = reservoir_features(x_past, A1, A2, xi1, xi2, dim, activation, device, terminal_diff, zero_pad)
+    y = reservoir_features(x_future, A1, A2, xi1, xi2, dim, activation, device, terminal_diff, zero_pad)
     estimator = LinearRegression(fit_intercept=True)
     estimator.fit(X, y)
     return estimator
@@ -115,12 +126,13 @@ def predict_lr_rsig(
     dim: int,
     activation: Callable,
     device: str,
-    terminal_diff: bool = False
+    terminal_diff: bool = False,
+    zero_pad: bool = False
 ) -> torch.tensor:
     """
     Apply a fitted estimator to pasts it was not fitted on
     """
-    X = reservoir_features(x_past, A1, A2, xi1, xi2, dim, activation, device, terminal_diff)
+    X = reservoir_features(x_past, A1, A2, xi1, xi2, dim, activation, device, terminal_diff, zero_pad)
     return torch.from_numpy(estimator.predict(X)).float()
 
 
@@ -134,7 +146,8 @@ def lr_rsig(
     dim: int,
     activation: Callable,
     device: str,
-    terminal_diff: bool = False
+    terminal_diff: bool = False,
+    zero_pad: bool = False
 ) -> torch.tensor:
-    estimator = fit_lr_rsig(x_future, x_past, A1, A2, xi1, xi2, dim, activation, device, terminal_diff)
-    return predict_lr_rsig(estimator, x_past, A1, A2, xi1, xi2, dim, activation, device, terminal_diff)
+    estimator = fit_lr_rsig(x_future, x_past, A1, A2, xi1, xi2, dim, activation, device, terminal_diff, zero_pad)
+    return predict_lr_rsig(estimator, x_past, A1, A2, xi1, xi2, dim, activation, device, terminal_diff, zero_pad)

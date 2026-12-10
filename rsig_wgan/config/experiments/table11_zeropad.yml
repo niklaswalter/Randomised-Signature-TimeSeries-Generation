@@ -1,13 +1,4 @@
 # Table 11 (Appendix D) -- effect of zero padding.
-#
-# The unpadded half of the comparison. Every configuration of Tables 1-4 that is
-# built on the RS-W1 discriminator is repeated over the same five seeds with the
-# terminal difference Delta RS_T in place of the padded features of eq. (3.25),
-# so the two columns of a pair differ in the padding alone. The padded column is
-# the one reported in Tables 1-4.
-#
-# This file only flips zero_pad. Layer it on top of one of Tables 1-4, e.g.
-#   python -m rsig_wgan.main --config table3_sp500,table11_zeropad
 
 experiment:
   table: 11

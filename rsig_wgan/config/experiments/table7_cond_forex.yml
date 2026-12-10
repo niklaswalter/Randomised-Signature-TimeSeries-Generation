@@ -1,10 +1,4 @@
 # Table 7 -- conditional FOREX EUR/USD.
-#
-# The same one-minute series as Table 4. A rolling window of length 15 yields
-# 99984 paths, which the chronological split with an embargo of 14 windows per
-# boundary divides into 69988 train / 9998 validation / 19970 test.
-#
-# NOTE: unpadded terminal difference, as for Table 5.
 
 experiment:
   table: 7
@@ -21,10 +15,12 @@ timeseries:
 rsigcw1:
   reservoir_dim_metric: 80    # swept: 50, 80, 100
   terminal_diff: True
+  zero_pad: True
 
 cond_neural_sde:
   reservoir_dim_gen: 80       # must equal rsigcw1.reservoir_dim_metric
   terminal_diff: True
+  zero_pad: True
 
 hyperparameters:
   batch_size: 1000

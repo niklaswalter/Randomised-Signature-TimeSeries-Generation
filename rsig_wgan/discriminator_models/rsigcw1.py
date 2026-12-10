@@ -6,8 +6,8 @@ from torch import optim
 from tqdm import tqdm
 
 from rsig_wgan.config import ACTIVATION_REGISTRY
-from rsig_wgan.utils import (compute_rsig, compute_rsig_td, fit_lr_rsig, generate_in_chunks,
-                             lr_rsig, predict_lr_rsig, sample_indices)
+from rsig_wgan.utils import (fit_lr_rsig, generate_in_chunks, lr_rsig, predict_lr_rsig,
+                             sample_indices, select_rsig)
 from rsig_wgan.discriminator_models.utils import fixed_rng
 
 
@@ -27,7 +27,8 @@ class RSigCW1Metric:
         self.res_dim = config.rsigcw1.reservoir_dim_metric
         self.activation = ACTIVATION_REGISTRY[config.neural_sde.activation]
         self.terminal_diff = config.rsigcw1.terminal_diff
-        self.rsig = compute_rsig_td if self.terminal_diff else compute_rsig
+        self.zero_pad = config.rsigcw1.get("zero_pad", False)
+        self.rsig = select_rsig(self.zero_pad, self.terminal_diff)
         self.device = device
 
         self.A1, self.A2 = A1, A2
@@ -59,7 +60,7 @@ class RSigCWGANTraining:
     Class for training procedure with RSig-CW1 discriminator
     """
     def __init__(self, x_train, x_val, batch_size, generator, p, q, dim_res, mc_num, num_grad_steps, learning_rate,
-                 activation, device, A1, A2, xi1, xi2, terminal_diff=True, past_chunk=None,
+                 activation, device, A1, A2, xi1, xi2, terminal_diff=True, zero_pad=False, past_chunk=None,
                  checkpoint_every: int = 100, checkpoint_seed: int = 12345):
 
         self.p = p
@@ -87,11 +88,12 @@ class RSigCWGANTraining:
         self.val_losses_history = defaultdict(list)
         self.device = device
         self.terminal_diff = terminal_diff
-        self.rsig = compute_rsig_td if terminal_diff else compute_rsig
+        self.zero_pad = zero_pad
+        self.rsig = select_rsig(zero_pad, terminal_diff)
         self.past_chunk = past_chunk
 
         self.res_estimate = lr_rsig(self.x_train_future, self.x_train_past, self.A1, self.A2, self.xi1, self.xi2,
-                                    self.dim_res, self.activation, self.device, terminal_diff)
+                                    self.dim_res, self.activation, self.device, terminal_diff, zero_pad)
 
         self.checkpoint_every = checkpoint_every
         self.checkpoint_seed = checkpoint_seed

@@ -1,8 +1,4 @@
 # Table 2 -- unconditional AR(1).
-#
-# Four generator-discriminator pairs at four values of phi_1, five seeds each
-# (32 cells). No Shapiro-Wilk column: the normality test is only applied where
-# the training data is normal by construction.
 
 experiment:
   table: 2

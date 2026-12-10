@@ -1,9 +1,4 @@
 # Table 1 -- unconditional Brownian motion.
-#
-# Four generator-discriminator pairs at two drifts, five seeds each (16 cells).
-# The RS-W1 cells use the padded features of eq. (3.25); see table11_zeropad.yml
-# for the unpadded counterpart. zero_pad is read only by the RS-W1 discriminator,
-# so it leaves the Sig-W1 cells untouched.
 
 experiment:
   table: 1

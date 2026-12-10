@@ -5,7 +5,7 @@ import torch
 import torch.nn as nn
 
 from rsig_wgan.config import ACTIVATION_REGISTRY
-from rsig_wgan.utils import compute_rsig, compute_rsig_td
+from rsig_wgan.utils import select_rsig
 
 from .base import GeneratorBase
 
@@ -24,7 +24,8 @@ class ConditionalNeuralSDEGenerator(GeneratorBase):
         self.reservoir_dim = config.cond_neural_sde.reservoir_dim_gen
         self.brownian_dim = config.cond_neural_sde.brownian_dim
         self.activation = ACTIVATION_REGISTRY[config.cond_neural_sde.activation]
-        self.rsig = compute_rsig_td if config.cond_neural_sde.terminal_diff else compute_rsig
+        self.rsig = select_rsig(config.cond_neural_sde.get("zero_pad", False),
+                                config.cond_neural_sde.terminal_diff)
         self.hidden_dim = config.cond_neural_sde.hidden_dim
         self.device = device
 
