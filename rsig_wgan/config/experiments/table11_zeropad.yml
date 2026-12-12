@@ -9,7 +9,8 @@ rsigw1:
   zero_pad: False
 
 discriminator:
-  id: "RSigW1"        # the Sig-W1 cells do not read zero_pad and are not repeated
+  id: "RSigW1"
 
 sweep:
   seeds: [0, 1, 2, 3, 4]
+  discriminator.id: ["RSigW1"]
