@@ -1,4 +1,3 @@
-import math
 
 import numpy as np
 import torch
@@ -41,16 +40,6 @@ def acf_diff(x_real, x_fake, lag, dim=(0, 1)):
     return l2_dist(acf(x_real, lag), acf(x_fake, lag))
 
 
-def p_val_normaltest(x_fake, timestep):
-    x_trunc = to_numpy(x_fake[:, timestep]).reshape(-1)
-    return stats.shapiro(x_trunc)[1]
-
-
-# ---------------------------------------------------------------------------
-# Distributional metrics: tail weight, volatility clustering and marginal fit
-# ---------------------------------------------------------------------------
-
-#: processes whose paths are levels, so the stylised facts live in the increments
 LEVEL_PROCESSES = ("BM", "GBM")
 
 
@@ -82,28 +71,3 @@ def acf_abs(x, lag, dim=(0, 1)):
 
 def acf_abs_diff(x_real, x_fake, lag, dim=(0, 1)):
     return l2_dist(acf_abs(x_real, lag, dim), acf_abs(x_fake, lag, dim))
-
-
-def marginal_w1_gaussian(x, drift, std, h):
-    """
-    Mean 1-Wasserstein distance between the marginal of x at each time step and the
-    true Brownian marginal N(t*drift*h, t*h*std^2) at that step, averaged over
-    t = 1..T-1 (t = 0 is the deterministic start).
-
-    Uses the quantile coupling W1 = int_0^1 |F_emp^-1(q) - F_true^-1(q)| dq against
-    the exact Gaussian quantile function, so the reference contributes no Monte
-    Carlo noise of its own and repeated calls give identical numbers.
-
-    Only meaningful where the true law is known, i.e. for BM. Evaluate it on the
-    real test split too: that value is the finite-sample floor at this sample
-    size, and a generator cannot be expected to beat it.
-    """
-    x = to_numpy(x)
-    n_paths, n_lags, _ = x.shape
-    q = (np.arange(n_paths) + 0.5) / n_paths
-    distances = []
-    for t in range(1, n_lags):
-        empirical = np.sort(x[:, t].reshape(-1))
-        true = stats.norm.ppf(q, loc=t * drift * h, scale=math.sqrt(t * h) * std)
-        distances.append(np.abs(empirical - true).mean())
-    return float(np.mean(distances))

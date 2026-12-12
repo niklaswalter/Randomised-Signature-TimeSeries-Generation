@@ -1,26 +1,20 @@
+# Conda route:
+#
+#   conda env create -f environment.yml
+#   conda activate rsg
+#
+# Conda supplies the interpreter alone and pip installs the package from
+# pyproject.toml, so the dependencies have a single definition and the two files
+# cannot drift apart. Without conda, `pip install -e .` on its own is enough.
+#
+# The upper bound on Python is deliberate: the code has been run on 3.11 to 3.13,
+# and an unbounded floor resolves to whatever is newest, which is ahead of the
+# versions the pinned mlflow and torch publish wheels for.
 name: rsg
 channels:
-  - pytorch
   - conda-forge
-  - defaults
 dependencies:
-  - python>=3.11.0
-  - numpy
-  - pandas
-  - matplotlib
-  - pytorch
-  - scipy
-  - scikit-learn
-  - tqdm
+  - python>=3.11,<3.14
   - pip
-  - hydra-core
-  - pyyaml
-  - jupyter
-  - pre-commit
-  - seaborn
-  - ruff
-  - isort
-  - loguru
-  - mlflow=3.8.0
-  - pip: 
-    - yfinance
+  - pip:
+      - -e .

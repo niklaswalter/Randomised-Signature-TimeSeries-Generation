@@ -75,9 +75,10 @@ class ConditionalEvaluator:
         self.estimator = self.fit_estimator()
 
         with torch.no_grad():
-            self.x_fake_train = self.generate_conditional(self.x_train_past)
             self.x_fake_test = self.generate_conditional(self.x_test_past)
 
+            # as in the unconditional evaluator, the held-out error is kept beside the
+            # in-sample one the paper reports
             self.train_error = self.conditional_error(self.x_train_past)
             self.test_error = self.conditional_error(self.x_test_past)
 
@@ -87,18 +88,13 @@ class ConditionalEvaluator:
             # dim_res outputs.
             self.regression_r2_test = self.regression_r2(x_test)
 
-            self.acf_train_error = acf_diff(self.x_train_future, self.x_fake_train, lag=self.q // 2)
             self.acf_test_error = acf_diff(self.x_test_future, self.x_fake_test, lag=self.q // 2)
-
-            self.cov_train_error = cov_diff(self.x_train_future, self.x_fake_train)
             self.cov_test_error = cov_diff(self.x_test_future, self.x_fake_test)
 
             # shape of the conditional law, which Cov and ACF do not see
             r_test = returns(self.x_test_future, self.data_type)
             r_fake = returns(self.x_fake_test, self.data_type)
-            self.kurtosis_test = excess_kurtosis(r_test)
-            self.kurtosis_fake = excess_kurtosis(r_fake)
-            self.kurtosis_error = abs(self.kurtosis_fake - self.kurtosis_test)
+            self.kurtosis_error = abs(excess_kurtosis(r_fake) - excess_kurtosis(r_test))
             self.acf_abs_test_error = acf_abs_diff(r_test, r_fake, lag=r_test.shape[1] // 2)
 
     def evaluation_subset(self, x):
@@ -135,17 +131,6 @@ class ConditionalEvaluator:
         The regression of eq. (38) is fitted on the training pasts alone and predicts the
         features of the future from the features of the past. This scores it on held-out
         pasts, against the features actually realised.
-
-        `multioutput="variance_weighted"` pools the residual and total sums of squares
-        across the output components rather than averaging per-component R^2. That is the
-        right pooling here for two reasons: it is what eq. (38) itself minimises, and a
-        per-component average would be dominated by near-constant components whose
-        individual R^2 is unstable.
-
-        Read it as a property of the DATA, not of the generator -- nothing here depends on
-        the trained model. A value near zero on log-returns is the correct answer rather
-        than a failure: it says the conditional expected signature is close to the
-        unconditional one, which is what near-unpredictable returns imply.
         """
         past, future = x[:, :self.p], x[:, self.p:]
         preds, truths = [], []
@@ -162,30 +147,6 @@ class ConditionalEvaluator:
         """
         n = samples_per_past or self.samples_per_past
         return generate_in_chunks(self.best_generator, n, self.q, x_past, self.past_chunk).to(self.device)
-
-    def conditional_moments(self, x_past, samples_per_past=None):
-        """
-        Mean and standard deviation of the generated futures for each past, shape
-        """
-        n = samples_per_past or self.samples_per_past
-        fakes = generate_in_chunks(self.best_generator, n, self.q, x_past, self.past_chunk).to(self.device)
-        fakes = fakes.reshape(x_past.shape[0], n, self.q)
-        return fakes.mean(1), fakes.std(1)
-
-    def brownian_conditional_error(self, x_past, samples_per_past=None):
-        """
-        Exact conditional check for Brownian motion: given the past, the future level k steps
-        ahead is N
-        """
-        drift, std = self.config.bm.drift, self.config.bm.std
-        h = self.config.bm.T / self.config.timeseries.n_lags
-        with torch.no_grad():
-            gen_mean, gen_std = self.conditional_moments(x_past, samples_per_past)
-            last = x_past[:, -1, 0].to(self.device).unsqueeze(1)
-            k = torch.arange(1, self.q + 1, device=self.device, dtype=gen_mean.dtype).unsqueeze(0)
-            true_mean = last + k * drift * h
-            true_std = (k * h).sqrt() * std
-            return (gen_mean - true_mean).abs().mean(), (gen_std - true_std).abs().mean()
 
     def monte_carlo_features(self, x_past):
         """
@@ -224,21 +185,12 @@ class ConditionalEvaluator:
             mlflow.log_metric(f"{self.discriminator_id}-error-train", float(self.train_error))
             mlflow.log_metric(f"{self.discriminator_id}-error-test", float(self.test_error))
             mlflow.log_metric("regression-r2-test", float(self.regression_r2_test))
-            mlflow.log_metric("corr-error-train", float(self.cov_train_error))
             mlflow.log_metric("corr-error-test", float(self.cov_test_error))
-            mlflow.log_metric("acf-error-train", float(self.acf_train_error))
             mlflow.log_metric("acf-error-test", float(self.acf_test_error))
-            mlflow.log_metric("kurtosis-test", self.kurtosis_test)
-            mlflow.log_metric("kurtosis-fake", self.kurtosis_fake)
             mlflow.log_metric("kurtosis-error", self.kurtosis_error)
             mlflow.log_metric("acf-abs-error-test", float(self.acf_abs_test_error))
 
             self.log_losses()
-
-            if self.data_type == "BM":
-                mean_error, std_error = self.brownian_conditional_error(self.x_test_past)
-                mlflow.log_metric("bm-conditional-mean-error", float(mean_error))
-                mlflow.log_metric("bm-conditional-std-error", float(std_error))
 
             plot_path = plot_conditional_paths(self.x_test_past, self.x_test_future, self.best_generator,
                                                self.p, self.q, self.data_type, self.device)

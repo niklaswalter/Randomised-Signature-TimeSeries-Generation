@@ -54,12 +54,19 @@ def run(c, device):
     ev = get_evaluator(c, training, train, test, data.scaler, device)
     ev.log_to_mlflow()
     cov = getattr(ev, "corr_test_error", None)
-    #: the paper's "Train Metric" column is the discriminator error on the training set
-    #: ({disc}-error-train in MLflow), not the test one.
-    return dict(train_metric=float(ev.train_error),
-                test_metric=float(ev.test_error),
-                cov_metric=float(cov if cov is not None else ev.cov_test_error),
-                acf_metric=float(ev.acf_test_error))
+
+    out = dict(train_metric=float(ev.train_error),
+               test_metric=float(ev.test_error),
+               cov_metric=float(cov if cov is not None else ev.cov_test_error),
+               acf_metric=float(ev.acf_test_error),
+               kurtosis_error=float(ev.kurtosis_error),
+               acf_abs_metric=float(ev.acf_abs_test_error))
+    # the conditional evaluator alone reports the regression diagnostic of eq. (38)
+    for name, attr in (("regression_r2", "regression_r2_test"),):
+        v = getattr(ev, attr, None)
+        if v is not None:
+            out[name] = float(v)
+    return out
 
 
 def main():

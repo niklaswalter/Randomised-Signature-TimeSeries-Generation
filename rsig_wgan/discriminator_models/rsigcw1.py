@@ -45,7 +45,7 @@ class RSigCW1Metric:
 
         self.res_estimate = lr_rsig(self.x_real_future, self.x_real_past, self.A1, self.A2, self.xi1, self.xi2,
                                     self.res_dim, self.activation, self.device,
-                                    self.terminal_diff)[self.indices].clone()
+                                    self.terminal_diff, self.zero_pad)[self.indices].clone()
         self.x_past_sample = self.x_real_past[self.indices].clone()
 
     def __call__(self, x_fake):
@@ -104,11 +104,11 @@ class RSigCWGANTraining:
         if self.selection_on_val:
             estimator = fit_lr_rsig(self.x_train_future, self.x_train_past, self.A1, self.A2,
                                     self.xi1, self.xi2, self.dim_res, self.activation,
-                                    self.device, terminal_diff)
+                                    self.device, terminal_diff, zero_pad)
             self.x_sel_past = self.x_val[:, :self.p]
             self.sel_estimate = predict_lr_rsig(estimator, self.x_sel_past, self.A1, self.A2,
                                                 self.xi1, self.xi2, self.dim_res,
-                                                self.activation, self.device, terminal_diff)
+                                                self.activation, self.device, terminal_diff, zero_pad)
         else:
             self.x_sel_past, self.sel_estimate = self.x_train_past, self.res_estimate
         # a fixed set of pasts, so checkpoint scores are comparable across steps

@@ -1,8 +1,9 @@
 [project]
 name = "rsig_wgan"
-description = "Package for time-series generation using randomised signature"
+version = "1.0.0"
+description = "Time series generation with randomised signatures"
 readme = "README.md"
-dynamic = ["version"]
+requires-python = ">=3.11"
 dependencies = [
     "loguru",
     "matplotlib",
@@ -25,5 +26,14 @@ dependencies = [
 signature = ["signatory"]
 
 [build-system]
-requires = ["setuptools>=45", "wheel", "setuptools_scm[toml]>=6.2"]
-build-backend = 'setuptools.build_meta'
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+# Without this, setuptools tries to infer the packages and takes the output
+# directories a run leaves behind (mlruns/, results/, plots/) for source.
+[tool.setuptools.packages.find]
+include = ["rsig_wgan*"]
+
+# The configs and the two datasets are part of the package, not just of the checkout.
+[tool.setuptools.package-data]
+rsig_wgan = ["config/*.yml", "config/experiments/*.yml", "data/*.csv"]

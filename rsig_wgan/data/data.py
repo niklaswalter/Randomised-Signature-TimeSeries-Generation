@@ -113,7 +113,7 @@ class SP500(Data):
             data = pd.read_csv(cache, index_col=0, skiprows=[1, 2])
             data = data.apply(pd.to_numeric, errors="coerce")
         else:
-            data = yf.download("SPY", start=self.start, end=self.end)
+            data = yf.download("SPY", start=self.start, end=self.end, auto_adjust=True)
             if data is None or len(data) == 0:
                 raise RuntimeError(f"yfinance returned no SPY data for {self.start}..{self.end}")
             data.to_csv(cache)

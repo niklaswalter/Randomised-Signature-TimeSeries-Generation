@@ -15,6 +15,7 @@ ratios) comes from the base config and is shared by all experiments.
 | `table6_cond_sp500.yml` | 6 | SPY daily log-returns, conditional |
 | `table7_cond_forex.yml` | 7 | FOREX EUR/USD, conditional |
 | `table11_zeropad.yml` | 11 (Appendix D) | Unpadded counterpart of Tables 1-4 |
+| `figure_cells.yml` | Figures 2-4 | The single conditional cell each figure is drawn from |
 
 Tables 8-10 are the hyperparameter tables; they report the settings these files
 and `../config.yml` carry rather than an experiment of their own.
@@ -44,6 +45,15 @@ is layered onto whichever of Tables 1-4 it is repeating.
 
 ```
 python -m rsig_wgan.main --config table3_sp500,table11_zeropad
+```
+
+`figure_cells.yml` is layered the same way. It narrows a conditional table to
+the one cell its figure shows, so that the figure and the table row come from
+the same trained generator:
+
+```
+python scripts/run.py table5_cond_bm,figure_cells
+python scripts/plots.py --only bm_cond
 ```
 
 ## The `sweep` block

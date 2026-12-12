@@ -1,0 +1,7 @@
+# The three conditional cells that feed the paper's figures.
+# Layer onto a conditional table config: table5_cond_bm,figure_cells
+sweep:
+  seeds: [0]
+  bm.drift: [0.0]
+  N: [80]
+  discriminator.id: ["RSigCW1"]
