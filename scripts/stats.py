@@ -11,8 +11,7 @@ from scipy import stats
 DEFAULT_N = 80
 
 METRICS = ("train_metric", "cov_metric", "acf_metric")
-EXTRA_METRICS = ("test_metric", "kurtosis_error", "acf_abs_metric", "marginal_w1_fake",
-                 "marginal_w1_real", "regression_r2", "bm_cond_mean_error", "bm_cond_std_error")
+EXTRA_METRICS = ("test_metric", "kurtosis_error", "acf_abs_metric", "regression_r2")
 
 
 def load(paths):
